@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIC PERSI - Heart Center Photo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;600&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            overflow: hidden;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a0a10 50%, #0f0515 100%);
+            font-family: 'Quicksand', sans-serif;
+            height: 100vh; width: 100vw; cursor: pointer;
+        }
+        #canvas-container { width: 100vw; height: 100vh; position: fixed; top: 0; left: 0; z-index: 1; }
+        #floating-texts { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; overflow: hidden; }
+        .floating-text {
+            position: absolute; font-family: 'Dancing Script', cursive;
+            color: rgba(255, 182, 193, 0.9); text-shadow: 0 0 10px rgba(255, 105, 180, 0.8);
+            white-space: nowrap; font-weight: bold; animation: floatUp linear forwards;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(-5deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-110vh) rotate(5deg); opacity: 0; }
+        }
+        .overlay-ui { position: fixed; top: 30px; left: 50%; transform: translateX(-50%); text-align: center; z-index: 10; pointer-events: none; }
+        .title { font-size: 3rem; font-family: 'Dancing Script', cursive; color: #ff6b6b; text-shadow: 0 0 20px rgba(255, 107, 107, 0.8); }
+        .badge { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(5px); padding: 8px 20px; border-radius: 20px; color: #00d4ff; font-weight: bold; margin-top: 10px; border: 1px solid rgba(255, 255, 255, 0.2); display: inline-block; }
+        .music-controls { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .music-btn { background: linear-gradient(135deg, #ff6b6b, #ff8fab); border: none; padding: 15px 30px; border-radius: 30px; color: white; font-family: 'Quicksand', sans-serif; font-size: 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4); pointer-events: auto; }
+        #status-msg { color: white; font-size: 0.9rem; margin-top: 5px; text-shadow: 1px 1px 2px black; }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="floating-texts"></div>
+    
+    <div class="overlay-ui">
+        <div class="title">VIC PERSI💕</div>
+        <div class="badge">Clics: <span id="click-count">0</span></div>
+    </div>
+    
+    <div class="music-controls">
+        <button class="music-btn" onclick="event.stopPropagation(); document.getElementById('audio-input').click()">🎵 ELEGIR MÚSICA 2</button>
+        <input type="file" id="audio-input" accept="audio/*" style="display: none;">
+        <p id="status-msg">Toca para iniciar audio e imagen</p>
+        <audio id="track-default" loop preload="auto"><source src="tiempo.mp4" type="audio/mpeg"></audio>
+        <audio id="track-gallery" loop></audio>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <script>
+        // --- 1. LÓGICA DE AUDIO ---
+        const t1 = document.getElementById('track-default');
+        const t2 = document.getElementById('track-gallery');
+        const num = document.getElementById('click-count');
+        const status = document.getElementById('status-msg');
+        const fileInput = document.getElementById('audio-input');
+        let clicks = 0;
+
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.music-btn')) return;
+            clicks++;
+            num.innerText = clicks;
+            if (clicks === 1) {
+                t1.play().catch(() => {});
+                if (t2.src) t2.play().catch(() => {});
+                status.innerText = "▶️ Reproduciendo Audio Dual";
+            } 
+            else if (clicks === 3) { t1.pause(); status.innerText = "⏸️ Música 1 Pausada"; } 
+            else if (clicks === 4) { if (t2.src) { t2.pause(); status.innerText = "⏸️ Música 2 Pausada"; } }
+        });
+
+        fileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                t2.src = URL.createObjectURL(file);
+                if (clicks >= 1 && clicks < 4) t2.play();
+                status.innerText = "🎵 Cargada: " + file.name;
+            }
+        };
+
+        // --- 2. TEXTOS FLOTANTES ---
+        const messages = ["vic persi 💕", "Programador ✨", "Diseñador 🌟", "Eres especial 💖", "detalles vicpersi💓"];
+        function createText() {
+            const container = document.getElementById('floating-texts');
+            const div = document.createElement('div');
+            div.className = 'floating-text';
+            div.textContent = messages[Math.floor(Math.random() * messages.length)];
+            div.style.fontSize = (Math.random() * 0.8 + 0.8) + 'rem';
+            div.style.left = (Math.random() * 80 + 5) + '%';
+            div.style.bottom = '-100px';
+            const duration = Math.random() * 2 + 3;
+            div.style.animationDuration = duration + 's';
+            container.appendChild(div);
+            setTimeout(() => div.remove(), duration * 1000);
+        }
+        setInterval(createText, 800);
+
+        // --- 3. THREE.JS: CORAZÓN CON FOTO CENTRADA ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 6);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+        
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.enablePan = false;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+        const light = new THREE.PointLight(0xffffff, 1);
+        light.position.set(5, 5, 5);
+        scene.add(light);
+
+        // CARGAR TEXTURA
+        const loader = new THREE.TextureLoader();
+        // ESTA ES LA FOTO DEL CENTRO (Cámbiala por la tuya)
+        const photo = loader.load('amor.jpeg');
+        photo.center.set(0.5, 0.8); // Ajusta la posición de la foto dentro del corazón
+        photo.repeat.set(0.5, 0.5); // Escala la foto para que quepa bien
+        photo.wrapS = photo.wrapT = THREE.ClampToEdgeWrapping;
+
+        function createHeartShape() {
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0.5);
+            shape.bezierCurveTo(0, 0.5, -0.05, 0, -0.5, 0);
+            shape.bezierCurveTo(-1, 0, -1, 0.7, -1, 0.7);
+            shape.bezierCurveTo(-1, 1.1, -0.7, 1.54, 0, 1.9);
+            shape.bezierCurveTo(0.7, 1.54, 1, 1.1, 1, 0.7);
+            shape.bezierCurveTo(1, 0.7, 1, 0, 0.5, 0);
+            shape.bezierCurveTo(0.05, 0, 0, 0.5, 0, 0.5);
+            return shape;
+        }
+
+        const geometry = new THREE.ExtrudeGeometry(createHeartShape(), { 
+            depth: 0.4, 
+            bevelEnabled: true, 
+            bevelSize: 0.1, 
+            bevelThickness: 0.1 
+        });
+        
+        // MATERIAL 1: La foto (para el frente)
+        const photoMaterial = new THREE.MeshStandardMaterial({ 
+            map: photo, 
+            roughness: 0.3,
+            metalness: 0.2
+        });
+
+        // MATERIAL 2: El borde rojo metálico
+        const redMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0xe63946, 
+            metalness: 0.8, 
+            roughness: 0.2 
+        });
+
+        // Aplicamos los materiales (Frente recibe la foto, bordes el rojo)
+        const heart = new THREE.Mesh(geometry, [photoMaterial, redMaterial]);
+        heart.rotation.x = Math.PI;
+        scene.add(heart);
+
+        function animate() {
+            requestAnimationFrame(animate);
+            heart.rotation.y += 0.015;
+            const pulse = 1 + Math.sin(Date.now() * 0.005) * 0.08;
+            heart.scale.set(pulse, pulse, pulse);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.onresize = () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        };
+    </script>
+</body>
+</html>
